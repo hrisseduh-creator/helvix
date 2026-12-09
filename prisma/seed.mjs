@@ -67,26 +67,26 @@ const FIXED_SERVICES = [
     sortOrder: 7,
     isActive: true,
   },
-] as const;
+];
 
-function randomTrackToken(): string {
+function randomTrackToken() {
   return crypto.randomBytes(12).toString("base64url");
 }
 
-function hashSeedPassword(password: string): string {
+function hashSeedPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
   return `${salt}:${derived}`;
 }
 
-function compactWibDate(date: Date): string {
+function compactWibDate(date) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).formatToParts(date);
-  const map: Record<string, string> = {};
+  const map = {};
   for (const part of parts) {
     if (part.type !== "literal") {
       map[part.type] = part.value;
@@ -127,7 +127,7 @@ async function main() {
   const EMPLOYEES = [
     { name: "Beo", phone: "6289503936755" },
     { name: "Zefanya", phone: "6282393215711" },
-  ] as const;
+  ];
 
   for (const emp of EMPLOYEES) {
     await prisma.admin.upsert({
@@ -196,9 +196,8 @@ async function main() {
   }
 
   const now = new Date();
-  const hoursAgo = (h: number) => new Date(now.getTime() - h * 60 * 60 * 1000);
-  const hoursFromNow = (h: number) =>
-    new Date(now.getTime() + h * 60 * 60 * 1000);
+  const hoursAgo = (h) => new Date(now.getTime() - h * 60 * 60 * 1000);
+  const hoursFromNow = (h) => new Date(now.getTime() + h * 60 * 60 * 1000);
 
   const fiveDaysAgo = hoursAgo(120);
   const fourDaysTwoHoursAgo = hoursAgo(98);

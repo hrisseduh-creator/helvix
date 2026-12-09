@@ -1,140 +1,80 @@
-# Panduan Hosting Helvix POS & Order Tracker (Dari GitHub ke Hostinger)
+# Panduan Deploy Helvix (GitHub `hrisseduh-creator/helvix` → Hostinger Paket Unlimited)
 
-Aplikasi Helvix dibangun dengan **Next.js 16 (App Router Full-Stack / SSR + API Routes)**, **Prisma 6**, dan **PostgreSQL**. Alur paling rapi dan aman adalah: **PC Lokal → Push ke GitHub (Private) → Deploy ke Hostinger**.
+Panduan ini disesuaikan langsung untuk **Hostinger Web Hosting Paket Unlimited** (`hPanel`) menggunakan fitur **Node.js Web Apps** + repository GitHub `https://github.com/hrisseduh-creator/helvix.git`.
 
 ---
 
-## Langkah 1: Push Project dari PC Ini ke GitHub
+## Ringkasan Arsitektur (Hostinger Unlimited + Database PostgreSQL)
 
-Repository Git lokal sudah diinisialisasi pada branch `main` dengan `.gitignore` yang **memblokir `.env` dan `.env.local`** agar password/secret database lokal tidak pernah bocor ke GitHub.
+1. **Web App (Next.js 16 SSR + API):** berjalan langsung di **Hostinger Paket Unlimited** melalui menu **Websites → Web Apps (Node.js)** dengan auto-detect Next.js dan koneksi GitHub.
+2. **Database PostgreSQL (Gratis):** Hostinger Web Hosting reguler/unlimited hanya menyediakan database MySQL/MariaDB di hPanel (belum ada PostgreSQL bawaan). Karena Helvix memakai PostgreSQL + Prisma, gunakan database PostgreSQL cloud gratis seperti **Supabase** (`supabase.com`) atau **Neon** (`neon.tech`), lalu masukkan URL-nya ke **Environment Variables** di hPanel Hostinger.
 
-1. Buka https://github.com/new dan buat repository baru:
-   - **Repository name:** `helvix-pos` (disarankan pilih **Private**)
-   - **Jangan** centang *Add a README*, *.gitignore*, atau *License* (biarkan kosong).
-2. Di terminal PowerShell di folder `z:\project\HELVIX`, hubungkan remote GitHub Anda lalu push:
-   ```powershell
-   git remote add origin https://github.com/USERNAME_GITHUB_ANDA/helvix-pos.git
-   git push -u origin main
+> **Catatan Paket Unlimited:** Pastikan menu **Web Apps / Node.js Web App** tersedia di hPanel Anda. Jika paket Unlimited Anda tipe lama yang hanya mendukung PHP tanpa menu Node.js Web App, opsi alternatifnya adalah menggunakan **Hostinger VPS KVM** (`Opsi VPS` di bawah) atau **Vercel** untuk Next.js + domain diarahkan dari Hostinger.
+
+---
+
+## Langkah 1: Buat Database PostgreSQL Gratis (Supabase atau Neon)
+
+Pilih salah satu (keduanya gratis untuk awal):
+
+### Pilihan Cepat: **Supabase** (`https://supabase.com`)
+1. Daftar/login → klik **New Project** (beri nama `helvix-db`, region pilih terdekat seperti **Singapore**, buat password database yang kuat).
+2. Setelah siap, klik **Connect** di bagian atas → pilih tab **ORM / Prisma / Connection string** → pilih **Session Pooler** (atau **Direct** jika IPv4 didukung).
+3. Salin URI PostgreSQL-nya (ganti `[YOUR-PASSWORD]` dengan password database Anda), contoh:
+   ```
+   postgresql://postgres.xxxx:PASSWORD_ANDA@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres
    ```
 
-*(Jika diminta login GitHub di browser/GCM, klik Sign in with browser atau gunakan Personal Access Token.)*
+*(Untuk **Neon** `https://neon.tech`: buat project baru `helvix-db` region Singapore → langsung salin Connection String PostgreSQL-nya.)*
 
 ---
 
-## Langkah 2: Pilih Jalur Hosting di Hostinger
+## Langkah 2: Migrasi Skema & Seed Data Awal ke Database Cloud
 
-Karena Next.js SSR + PostgreSQL membutuhkan Node.js 22 & database PostgreSQL:
-- **Shared Web Hosting PHP biasa:** tidak mendukung Next.js SSR & PostgreSQL.
-- **Opsi A — Hostinger VPS (KVM Ubuntu) + Docker + Auto-Deploy GitHub:** paling stabil, bebas kelola PostgreSQL + Nginx SSL gratis.
-- **Opsi B — Hostinger Business / Cloud (*Node.js Web App*) + Supabase PostgreSQL:** langsung menghubungkan repo GitHub dari menu hPanel Hostinger.
+Jalankan **1 kali** dari terminal PowerShell di PC ini (`z:\project\HELVIX`) sementara mengarahkan `DATABASE_URL` ke Supabase/Neon:
 
-> **Penting:** Pastikan domain memakai **HTTPS (SSL aktif)** agar **Pop-up Install App (PWA)** dan **GPS Lokasi Saya** di dashboard Member berjalan penuh di HP.
+```powershell
+$env:DATABASE_URL="PASTE_CONNECTION_STRING_POSTGRESQL_ANDA_DI_SINI"
+npx prisma migrate deploy
+npm run db:seed
+Remove-Item Env:DATABASE_URL
+```
+
+Ini otomatis membuat seluruh tabel (`services`, `orders`, `order_items`, `status_logs`, `payments`, `members`, `point_transactions`, `admins`, `karyawan_payouts`), 7 layanan cuci satuan, akun Admin Utama, serta 2 Karyawan (`Beo` & `Zefanya`).
 
 ---
 
-## Opsi A: Dari GitHub ke Hostinger VPS (Ubuntu + Docker + Nginx SSL)
+### Akun Login Awal Setelah Seed:
+- **Admin Utama:** `087722535322` / `helvix123`
+- **Karyawan Beo:** `089503936755` / `karyawan123`
+- **Karyawan Zefanya:** `082393215711` / `karyawan123`
+- **Member Bima:** `081234567890` / `member123`
 
-File `Dockerfile`, `docker-compose.prod.yml`, dan `.github/workflows/deploy-hostinger.yml` sudah tersedia di repo.
-
-### 1. Setup Awal di VPS Hostinger (Sekali Saja)
-Login SSH ke VPS Ubuntu (`ssh root@IP-VPS-ANDA`), lalu instal Docker, Nginx, & Certbot:
-```bash
-apt update && apt upgrade -y
-apt install -y docker.io docker-compose-v2 nginx certbot python3-certbot-nginx git
-systemctl enable --now docker
-```
-
-Clone repo GitHub Anda ke `/var/www/helvix` dan buat file `.env` produksi:
-```bash
-mkdir -p /var/www/helvix
-git clone https://github.com/USERNAME_GITHUB_ANDA/helvix-pos.git /var/www/helvix
-cd /var/www/helvix
-
-cat << 'EOF' > .env
-POSTGRES_PASSWORD=PasswordPostgresKuatAnda123!
-NEXT_PUBLIC_APP_URL=https://domainanda.com
-AUTH_SECRET=GantiDenganStringAcakMinimal32KarakterUntukProduksi
-EOF
-```
-
-*(Untuk repo GitHub Private, buat Deploy Key SSH di VPS lewat `ssh-keygen -t ed25519` dan tambahkan `.pub`-nya ke **GitHub Repo → Settings → Deploy keys**.)*
-
-### 2. Jalankan Docker & Seed Database Awal
-```bash
-docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml exec web npm run db:seed
-```
-
-### 3. Pasang Domain & HTTPS (Nginx + Certbot)
-Buat `/etc/nginx/sites-available/helvix`:
-```nginx
-server {
-    server_name domainanda.com www.domainanda.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
-```
-Aktifkan SSL:
-```bash
-ln -s /etc/nginx/sites-available/helvix /etc/nginx/sites-enabled/
-nginx -t && systemctl reload nginx
-certbot --nginx -d domainanda.com -d www.domainanda.com
-```
-
-### 4. Auto-Deploy Setiap `git push origin main` (Opsional via GitHub Actions)
-Di GitHub Repository → **Settings → Secrets and variables → Actions**:
-- Tambahkan **Repository Secrets**:
-  - `VPS_HOST` = IP publik VPS Hostinger
-  - `VPS_USER` = `root` (atau user SSH Anda)
-  - `VPS_SSH_KEY` = isi private key SSH untuk login ke VPS
-- Tambahkan **Repository Variable**:
-  - `ENABLE_HOSTINGER_VPS_DEPLOY` = `true`
-
-Sekarang setiap kali Anda mengubah kode di PC dan `git push origin main`, `.github/workflows/deploy-hostinger.yml` otomatis mengetes kode lalu memperbarui VPS Hostinger!
+*(Segera ubah password admin/karyawan setelah online via halaman `/lupa-password` atau langsung di database.)*
 
 ---
 
-## Opsi B: Dari GitHub ke Hostinger hPanel *Node.js Web App* + Supabase
+## Langkah 3: Deploy dari GitHub ke Hostinger Paket Unlimited (hPanel)
 
-Jika memakai paket Hostinger dengan menu **Websites → Node.js Web App**:
-
-1. **Buat PostgreSQL di Supabase** (`supabase.com`), lalu salin **Connection String (PostgreSQL URI / Session Pooler)**.
-2. **Hubungkan GitHub di hPanel:**
-   - Buka menu **Node.js Web App** → pilih **Connect GitHub** → pilih repository `helvix-pos` branch `main`.
-   - Pilih runtime **Node.js 22 LTS** (wajib untuk `prisma/seed.mts` & Next.js 16).
-3. **Isi Environment Variables di hPanel:**
-   - `DATABASE_URL` = URI PostgreSQL dari Supabase
-   - `NEXT_PUBLIC_APP_URL` = `https://domainanda.com`
-   - `AUTH_SECRET` = string acak minimal 32 karakter
+1. Login ke **hPanel Hostinger** → masuk ke **Websites** → klik **Add Website** → pilih **Node.js Web App** (atau buka domain Anda → **Web Apps / Node.js**).
+2. Pilih sumber deploy **Import Git repository (GitHub)** → hubungkan akun GitHub Anda → pilih repository **`hrisseduh-creator/helvix`** dan branch **`main`**.
+   *(Hostinger akan otomatis mendeteksi framework **Next.js**.)*
+3. Pada pengaturan **Runtime & Build**:
+   - **Node.js version:** pilih **22 LTS** (atau **20 LTS** minimal `20.9+`).
+   - **Build command:** `npm run build` *(sudah otomatis menjalankan `prisma generate && next build`)*.
+   - **Start command:** `npm run start`.
+4. Buka bagian **Environment Variables** dan tambahkan 4 variabel berikut:
+   - `DATABASE_URL` = *(paste URI PostgreSQL dari Supabase/Neon)*
+   - `NEXT_PUBLIC_APP_URL` = `https://domainanda.com` *(sesuaikan dengan domain Anda)*
+   - `AUTH_SECRET` = *(string acak minimal 32 karakter)*
    - `NODE_ENV` = `production`
-4. **Atur Command di hPanel:**
-   - **Install command:** `npm ci` (otomatis menjalankan `prisma generate` via `postinstall`)
-   - **Build command:** `npm run db:deploy && npm run build`
-   - **Start command:** `npm run start`
-5. **Jalankan Seed Pertama Kali** (dari PC lokal sementara mengarahkan `DATABASE_URL` ke Supabase, atau lewat terminal SSH hPanel):
-   ```bash
-   npx prisma migrate deploy
-   npm run db:seed
-   ```
-6. Pastikan **Force HTTPS** aktif di hPanel Hostinger.
+5. Klik **Deploy / Build & Start**.
+6. Aktifkan **SSL / Force HTTPS** pada domain Anda di hPanel agar **Pop-up Install App (PWA)** dan **GPS Lokasi Pickup** berjalan normal di HP.
 
 ---
 
-## Checklist Pasca-Deploy
+## Tips Jika Build Next.js Terhenti karena RAM Terbatas di Paket Shared/Unlimited
 
-1. Buka `https://domainanda.com` → pastikan pop-up **Install Aplikasi HELVIX** muncul dan gembok HTTPS aktif.
-2. Login lewat `/login` dan segera perbarui password default:
-   - **Admin Utama:** `087722535322` / `helvix123`
-   - **Karyawan Beo:** `089503936755` / `karyawan123`
-   - **Karyawan Zefanya:** `082393215711` / `karyawan123`
-   - **Member Bima:** `081234567890` / `member123`
+Paket Web Hosting reguler umumnya memiliki RAM 2 GB – 3 GB. Jika proses `next build` di server hPanel terasa berat atau kehabisan memori, di hPanel Anda dapat:
+- Mengisi **Build command** dengan `NODE_OPTIONS="--max-old-space-size=1536" npm run build`, atau
+- Upgrade paket ke **Hostinger Business / Cloud** (RAM >= 3 GB) atau **Hostinger VPS KVM** memakai [docker-compose.prod.yml](../docker-compose.prod.yml).
