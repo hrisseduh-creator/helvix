@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: helvix-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: helvix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ganti-password-postgres-kuat}
+      POSTGRES_DB: helvix
+    volumes:
+      - helvix_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U helvix -d helvix"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: helvix-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://helvix:${POSTGRES_PASSWORD:-ganti-password-postgres-kuat}@postgres:5432/helvix?schema=public
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      AUTH_SECRET: ${AUTH_SECRET}
+    ports:
+      - "3000:3000"
+
+volumes:
+  helvix_pgdata:

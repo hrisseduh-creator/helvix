@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0F172A;
+  --surface: #1E293B;
+  --foreground: #F8FAFC;
+  --accent: #10B981;
+  --warning: #F59E0B;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+  background-color: #0F172A;
+  color: #F8FAFC;
+}
+
+body {
+  background-color: #0F172A;
+  background-image:
+    radial-gradient(680px 420px at 8% -4%, rgba(34, 211, 238, 0.14), transparent 65%),
+    radial-gradient(620px 420px at 95% 6%, rgba(139, 92, 246, 0.16), transparent 65%),
+    radial-gradient(540px 420px at 50% 100%, rgba(16, 185, 129, 0.12), transparent 65%);
+  background-attachment: fixed;
+  color: #F8FAFC;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Liquid Glass Kit UI Accents (Dark Mode Specular Glass) */
+.liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(30, 41, 59, 0.78) 0%,
+    rgba(15, 23, 42, 0.86) 100%
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 16px 38px -18px rgba(2, 6, 23, 0.85);
+}
+
+.liquid-glass-prism {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(34, 211, 238, 0.2), transparent 48%),
+    radial-gradient(circle at 88% 18%, rgba(139, 92, 246, 0.22), transparent 52%),
+    radial-gradient(circle at 70% 92%, rgba(16, 185, 129, 0.18), transparent 55%),
+    linear-gradient(145deg, rgba(30, 41, 59, 0.84) 0%, rgba(15, 23, 42, 0.9) 100%);
+  backdrop-filter: blur(22px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(139, 92, 246, 0.12),
+    0 20px 46px -18px rgba(2, 6, 23, 0.9),
+    0 0 32px -14px rgba(16, 185, 129, 0.28);
+}
+
+.liquid-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 18px -10px rgba(2, 6, 23, 0.75);
+}
+
+.liquid-btn-primary {
+  background: linear-gradient(
+    135deg,
+    #34d399 0%,
+    #10b981 52%,
+    #2dd4bf 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+    0 12px 26px -10px rgba(16, 185, 129, 0.65);
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.liquid-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+    0 14px 30px -8px rgba(16, 185, 129, 0.75);
+}
+
+.liquid-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.liquid-btn-violet {
+  background: linear-gradient(
+    135deg,
+    rgba(167, 139, 250, 0.92) 0%,
+    rgba(124, 58, 237, 0.9) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42),
+    0 10px 24px -10px rgba(139, 92, 246, 0.65);
+}
+
+.liquid-input {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 1px 2px rgba(2, 6, 23, 0.45);
+}
+
+.liquid-input:focus {
+  border-color: rgba(16, 185, 129, 0.85);
+  box-shadow:
+    0 0 0 3px rgba(16, 185, 129, 0.18),
+    inset 0 1px 2px rgba(2, 6, 23, 0.45);
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 8mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body.receipt-modal-active > *:not([data-receipt-modal="true"]) {
+    display: none !important;
+  }
+}
